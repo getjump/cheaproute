@@ -311,4 +311,19 @@ export const cases = [
     catalog: catalog(),
     steps: [route({ hasTools: true })],
   },
+  {
+    name: "NanoGPT ranks a cache-heavy mix at provider rates, without an OpenRouter credit fee",
+    backend: "nanogpt",
+    config: { ...CACHE_HEAVY, nanoGPT: true, byok: ["cold"], openrouterFee: 0.9 },
+    catalog: {
+      canonicalId: MODEL, supportsProviderSelection: true,
+      providers: [
+        { provider: "cold", available: true, features: { toolCalling: true, promptCaching: true },
+          pricing: { inputPer1kTokens: 0.001, outputPer1kTokens: 0.001 } },
+        { provider: "warm", available: true, features: { toolCalling: true, promptCaching: true },
+          pricing: { inputPer1kTokens: 0.002, outputPer1kTokens: 0.001, cacheReadInputPer1kTokens: 0.0006 } },
+      ],
+    },
+    steps: [route({ hasTools: true, sessionID: "s" }), route({ provider: "cold", sessionID: "s" })],
+  },
 ].map((entry) => ({ harness: "hermes", ...entry }));

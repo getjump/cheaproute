@@ -16,6 +16,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
+from . import nanogpt
 from .config import request_for, state_dir, usage_for
 from .router import (
     PER_MILLION,
@@ -91,8 +92,8 @@ def http_fetch(url: str, timeout: float) -> Any:
         return json.load(response)
 
 
-def _usable(entry: Any) -> bool:
-    return is_object(entry) and isinstance(entry.get("endpoints"), list) and len(entry["endpoints"]) > 0
+def _usable(entry: Any, allow_empty: bool) -> bool:
+    return is_object(entry) and isinstance(entry.get("endpoints"), list) and (allow_empty or bool(entry["endpoints"]))
 
 
 def _list(value: Any) -> list[str]:
@@ -140,10 +141,14 @@ class Engine:
         now: Callable[[], float] = now_ms,
         spawn: Callable[[Callable[[], None]], None] = _spawn_thread,
         harness: str = "hermes",
+        backend: str = "openrouter",
     ) -> None:
         self.cfg = config
         self.harness = harness
+        self.backend = backend
         self.dir = Path(directory) if directory else state_dir()
+        if self.backend == nanogpt.BACKEND:
+            self.dir /= nanogpt.BACKEND
         self._fetch = fetch
         self._now = now
         self._spawn = spawn
@@ -184,7 +189,9 @@ class Engine:
         return max(0.0, float(self.cfg.get("pinIdleMinutes") or 0)) * 60_000
 
     def _fresh(self, entry: Any) -> bool:
-        return _usable(entry) and self._now() - (entry.get("fetchedAt") or 0) < self._refresh_ms()
+        return _usable(entry, self.backend == nanogpt.BACKEND) and (
+            self._now() - (entry.get("fetchedAt") or 0) < self._refresh_ms()
+        )
 
     def _cooling_down(self, model: str) -> bool:
         failed = self._failures.get(model)
@@ -198,15 +205,16 @@ class Engine:
             return entry
         try:
             disk = read_snapshot(self.dir).get(model)
-            if _usable(disk) and (
-                not _usable(entry) or (disk.get("fetchedAt") or 0) > (entry.get("fetchedAt") or 0)
+            allow_empty = self.backend == nanogpt.BACKEND
+            if _usable(disk, allow_empty) and (
+                not _usable(entry, allow_empty) or (disk.get("fetchedAt") or 0) > (entry.get("fetchedAt") or 0)
             ):
                 with self._lock:
                     self.models[model] = disk
                 entry = disk
         except Exception:
             pass
-        return entry if _usable(entry) else None
+        return entry if _usable(entry, self.backend == nanogpt.BACKEND) else None
 
     def _start_refresh(self, model: str) -> _Pending:
         with self._lock:
@@ -221,12 +229,19 @@ class Engine:
     def _run_refresh(self, model: str, pending: _Pending) -> None:
         result = None
         try:
-            payload = self._fetch(endpoint_url(model), FETCH_TIMEOUT_S)
-            data = payload.get("data") if is_object(payload) else None
-            endpoints = data.get("endpoints") if is_object(data) else None
-            if not isinstance(endpoints, list) or not endpoints:
-                raise RuntimeError("no endpoints")
-            entry = {"endpoints": [slim_endpoint(item) for item in endpoints], "fetchedAt": self._now()}
+            if self.backend == nanogpt.BACKEND:
+                payload = self._fetch(nanogpt.endpoint_url(model), FETCH_TIMEOUT_S)
+                endpoints = nanogpt.endpoints(payload)
+                if endpoints is None:
+                    raise RuntimeError("invalid NanoGPT catalog")
+            else:
+                payload = self._fetch(endpoint_url(model), FETCH_TIMEOUT_S)
+                data = payload.get("data") if is_object(payload) else None
+                endpoints = data.get("endpoints") if is_object(data) else None
+                if not isinstance(endpoints, list) or not endpoints:
+                    raise RuntimeError("no endpoints")
+                endpoints = [slim_endpoint(item) for item in endpoints]
+            entry = {"endpoints": endpoints, "fetchedAt": self._now()}
             with self._lock:
                 self.models[model] = entry
                 self._failures.pop(model, None)
@@ -314,22 +329,34 @@ class Engine:
         has_tools: bool = False,
         session_id: str | None = None,
         parent_session_id: str | None = None,
+        max_output_tokens: float | None = None,
     ) -> dict | None:
         """Decide the provider preferences for one request, or None to leave it untouched."""
         cfg = self.cfg
         if not cfg.get("enabled"):
             return None
-        if not is_model_id(model):
+        is_nano = self.backend == nanogpt.BACKEND
+        model_id = nanogpt.is_model_id if is_nano else is_model_id
+        if not model_id(model):
             return None
         if cfg.get("models") is not None and model not in cfg["models"]:
             return None
+
+        existing = provider if is_object(provider) else {}
+        configured = request_for(cfg, model)
+        if is_nano:
+            if cfg.get("nanoGPT") is not True or nanogpt.has_explicit_provider(provider) or cfg.get("minUptime", 0) > 0:
+                return None
+            policy = nanogpt.request_policy(configured)
+            if policy is None:
+                return None
+        else:
+            policy = effective_policy(existing, configured)
 
         meta = self.ensure_model(model, True)
         if not meta:
             return None
 
-        existing = provider if is_object(provider) else {}
-        policy = effective_policy(existing, request_for(cfg, model))
         key = f"{session_id}|{model}" if session_id and cfg.get("pinSessions") else None
 
         def rank_options(require_tools: bool) -> dict:
@@ -338,19 +365,25 @@ class Engine:
                 "quantizations": policy["quantizations"],
                 "maxPrice": policy["maxPrice"],
                 "exclude": cfg.get("exclude"),
-                "byok": cfg.get("byok"),
-                "fee": cfg.get("openrouterFee"),
+                "byok": None if is_nano else cfg.get("byok"),
+                "fee": 0 if is_nano else cfg.get("openrouterFee"),
                 "minUptime": cfg.get("minUptime"),
                 "requireImplicitCaching": cfg.get("requireImplicitCaching"),
                 "requireTools": require_tools,
             }
 
         only, ignore = existing.get("only"), existing.get("ignore")
+        endpoints = meta["endpoints"]
+        if is_nano and max_output_tokens is not None and max_output_tokens > 0:
+            endpoints = [
+                endpoint for endpoint in endpoints
+                if endpoint.get("max_output_tokens") is None or max_output_tokens <= endpoint["max_output_tokens"]
+            ]
         options = rank_options(has_tools or bool(key))
-        candidates = filter_rows(rank_endpoints(meta["endpoints"], options), only, ignore)
+        candidates = filter_rows(rank_endpoints(endpoints, options), only, ignore)
         if not candidates and key and not has_tools:
             options = rank_options(False)
-            candidates = filter_rows(rank_endpoints(meta["endpoints"], options), only, ignore)
+            candidates = filter_rows(rank_endpoints(endpoints, options), only, ignore)
         if not candidates:
             self._once(f"no-eligible|{model}", f"no-eligible {model}: request left unchanged")
             return None
@@ -435,6 +468,8 @@ class Engine:
         best = candidates[0]
         order = [_endpoint_ref(row) for row in rows]
         provider = build_provider(existing, order)
+        if self.backend == nanogpt.BACKEND:
+            provider["only"] = order
         provider.update(policy["fill"])
 
         if key:

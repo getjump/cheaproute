@@ -22,9 +22,10 @@ function summarize(decision) {
 export async function runCase(entry) {
   const dir = tempDir("cheaproute-parity-");
   const time = clock();
-  const fetch = fakeFetch(entry.catalog);
+  const fetch = fakeFetch(entry.catalog, entry.backend);
   const engine = createEngine({
     harness: entry.harness,
+    backend: entry.backend,
     config: { ...harnessView(entry.config, entry.harness), log: false },
     dir,
     fetch: fetch.fetch,

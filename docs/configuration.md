@@ -44,7 +44,8 @@ request  <-  requestByModel[model]    (per field; null clears a filter)
 | Key | Default | Meaning |
 |---|---|---|
 | `enabled` | `true` | `false` leaves every request untouched |
-| `models` | `null` | model allowlist; `null` routes every OpenRouter model |
+| `nanoGPT` | `false` | opt in to explicit NanoGPT provider selection (pay-as-you-go, not subscription usage) |
+| `models` | `null` | model allowlist; `null` allows any routable model on enabled backends |
 | `usage` | 15M / 85M / 1M | token weights for the cost score, see below |
 | `usageByModel` | `{}` | per-model weights, e.g. `{ "vendor/model": { "uncachedInput": 4000000 } }` |
 | `request` | no filters | provider policy, see below |
@@ -124,9 +125,15 @@ and does not overwrite it; the config only fills fields the request leaves
 empty. The ranking always uses the effective values, so `cheaproute rank` and
 the actual request agree.
 
-cheaproute always replaces `order` and removes `sort` (they conflict). It also
+On OpenRouter, cheaproute replaces `order` and removes `sort` (they conflict). It also
 honors `only` and `ignore` already present in the request: endpoints they
 exclude are not ranked.
+
+NanoGPT does not replace an explicit provider choice. It does not interpret
+OpenRouter's `dataCollection` policy or its short-window `minUptime` filter:
+if either is configured (`dataCollection` not `null`, `minUptime` > 0),
+the request is left as built. A managed order uses public NanoGPT provider
+IDs, not OpenRouter endpoint tags.
 
 ## Harness sections
 
@@ -172,6 +179,8 @@ The display name comes from `providerNames`, then the catalog's
 All in `CHEAPROUTE_STATE`. Every write is a temp file plus rename, merged with
 the file's current content by timestamp, so concurrent processes do not erase
 each other's entries.
+NanoGPT uses the same filenames under `CHEAPROUTE_STATE/nanogpt/`; a model or
+session with the same ID on OpenRouter cannot reuse its snapshot or pin.
 
 | File | Contents |
 |---|---|

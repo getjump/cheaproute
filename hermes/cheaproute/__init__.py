@@ -1,12 +1,10 @@
 """
-cheaproute for Hermes: an `llm_request` middleware that rewrites OpenRouter's
-`provider.order` per request with the cheapest cache-aware endpoint and pins
-each conversation to it.
+cheaproute for Hermes: an `llm_request` middleware that ranks provider
+endpoints on OpenRouter and, when explicitly enabled, NanoGPT.
 
-Hermes builds `extra_body.provider` from `provider_routing` and puts its
-OpenRouter sticky key in `extra_body.session_id`. That key survives context
-compression, so it is the pin key. Fields already in the request win; the
-cheaproute config only fills the gaps, like in OpenCode and omp.
+For OpenRouter, Hermes' sticky key in `extra_body.session_id` survives context
+compression. NanoGPT uses the Hermes session ID and leaves explicit routing
+controls untouched.
 """
 
 from __future__ import annotations
@@ -17,6 +15,7 @@ import threading
 from typing import Any
 from urllib.parse import urlparse
 
+from . import nanogpt
 from .config import config_path, load_hermes_config
 from .engine import Engine
 
@@ -25,7 +24,8 @@ __all__ = ["register", "on_llm_request", "handle_request", "get_engine"]
 logger = logging.getLogger("cheaproute")
 
 _lock = threading.Lock()
-_engine: Engine | None = None
+_engines: dict[str, Engine] = {}
+_config: dict | None = None
 _config_stamp: tuple | None = None
 
 
@@ -38,20 +38,25 @@ def _stamp() -> tuple:
         return (str(path), None, None)
 
 
-def get_engine() -> Engine:
-    """The process engine; a changed config file is picked up on the next request."""
-    global _engine, _config_stamp
+def get_engine(backend: str = "openrouter") -> Engine | None:
+    """Keep process engines independent; pick up config edits on the next request."""
+    global _config, _config_stamp
     with _lock:
         stamp = _stamp()
-        if _engine is None:
-            _engine = Engine(load_hermes_config())
+        if _config is None or stamp != _config_stamp:
+            _config = load_hermes_config()
             _config_stamp = stamp
-            _engine.setup()
-        elif stamp != _config_stamp:
-            _engine.set_config(load_hermes_config())
-            _config_stamp = stamp
-            _engine.log("config reloaded")
-        return _engine
+            for existing in _engines.values():
+                existing.set_config(_config)
+                existing.log("config reloaded")
+        if backend == nanogpt.BACKEND and not (_config["enabled"] and _config["nanoGPT"]):
+            return None
+        router = _engines.get(backend)
+        if router is None:
+            router = Engine(_config, backend=backend)
+            router.setup()
+            _engines[backend] = router
+        return router
 
 
 def is_openrouter(provider: Any, base_url: Any) -> bool:
@@ -71,20 +76,28 @@ def handle_request(router: Engine, request: Any, session_id: Any = None) -> dict
     body = request.get("extra_body")
     if body is not None and not isinstance(body, dict):
         return None
-    body = dict(body or {})
-    sticky = body.get("session_id")
+    is_nano = router.backend == nanogpt.BACKEND
+    body = body or {}
+    if is_nano and nanogpt.bypass_request(request, body):
+        return None
+    sticky = body.get("session_id") if not is_nano else None
     key = sticky if isinstance(sticky, str) and sticky else session_id if isinstance(session_id, str) and session_id else None
     tools = request.get("tools")
+    has_tools = isinstance(tools, list) and bool(tools)
+    max_output_tokens = None
+    if is_nano:
+        has_tools = nanogpt.requires_tools(request, body)
+        max_output_tokens = nanogpt.max_output_budget(request, body)
     decision = router.route(
         model=model,
         provider=body.get("provider"),
-        has_tools=isinstance(tools, list) and len(tools) > 0,
+        has_tools=has_tools,
         session_id=key,
+        max_output_tokens=max_output_tokens,
     )
     if not decision:
         return None
-    body["provider"] = decision["provider"]
-    return {**request, "extra_body": body}
+    return {**request, "extra_body": {**body, "provider": decision["provider"]}}
 
 
 def on_llm_request(
@@ -92,13 +105,23 @@ def on_llm_request(
     provider: Any = None,
     base_url: Any = None,
     session_id: Any = None,
+    api_mode: Any = None,
     **_: Any,
 ) -> dict | None:
     """Hermes `llm_request` middleware; any failure leaves the request untouched."""
+    router = None
     try:
-        if not is_openrouter(provider, base_url):
+        if nanogpt.matches_backend(provider, base_url):
+            if api_mode not in (None, "chat_completions"):
+                return None
+            backend = nanogpt.BACKEND
+        elif is_openrouter(provider, base_url):
+            backend = "openrouter"
+        else:
             return None
-        router = get_engine()
+        router = get_engine(backend)
+        if router is None:
+            return None
         rewritten = handle_request(router, request, session_id)
         if rewritten is None:
             return None
@@ -107,8 +130,8 @@ def on_llm_request(
     except Exception as error:
         logger.debug("cheaproute middleware failed", exc_info=True)
         try:
-            if _engine is not None:
-                _engine.log(f"hook-error {type(error).__name__}: {error}")
+            if router is not None:
+                router.log(f"hook-error {type(error).__name__}: {error}")
         except Exception:
             pass
         return None

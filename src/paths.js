@@ -37,6 +37,10 @@ export function stateDir() {
   return process.env.CHEAPROUTE_STATE || join(stateHome(), APP);
 }
 
+export function backendStateDir(backend, root = stateDir()) {
+  return backend === "nanogpt" ? join(root, "nanogpt") : root;
+}
+
 export function installDir() {
   return process.env.CHEAPROUTE_INSTALL_DIR || join(dataHome(), APP);
 }

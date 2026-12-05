@@ -21,6 +21,7 @@
 import {
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -32,6 +33,7 @@ import { spawnSync } from "node:child_process";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
+  backendStateDir,
   configDir,
   configPath,
   hermesHome,
@@ -56,6 +58,7 @@ const PLUGIN_KEYS = ["plugins", "plugin"];
 const BACKUPS_KEPT = 3;
 const RUNTIME_FILES = [
   ["src/router.js", "router.js"],
+  ["src/nanogpt.js", "nanogpt.js"],
   ["src/config.js", "config.js"],
   ["src/paths.js", "paths.js"],
   ["src/state.js", "state.js"],
@@ -68,7 +71,7 @@ const RUNTIME_FILES = [
 ];
 const GENERATED_RUNTIME_FILES = ["opencode/package.json"];
 const HERMES_SOURCE = join(ROOT, "hermes", "cheaproute");
-const HERMES_FILES = ["__init__.py", "config.py", "engine.py", "router.py", "state.py", "plugin.yaml"];
+const HERMES_FILES = ["__init__.py", "config.py", "engine.py", "nanogpt.py", "router.py", "state.py", "plugin.yaml"];
 const HERMES_TIMEOUT_MS = 120_000;
 
 function readPackageVersion() {
@@ -542,10 +545,15 @@ export function uninstall({
     removeEmptyDir(configDir(), { dryRun });
     const state = stateDir();
     let purged = 0;
-    for (const name of STATE_FILES) {
-      if (removeFile(join(state, name), { dryRun })) purged += 1;
+    const nano = backendStateDir("nanogpt", state);
+    // Never follow a symlink to another application's state during purge.
+    const dirs = lstatSync(nano, { throwIfNoEntry: false })?.isDirectory() ? [nano, state] : [state];
+    for (const dir of dirs) {
+      for (const name of STATE_FILES) {
+        if (removeFile(join(dir, name), { dryRun })) purged += 1;
+      }
+      removeEmptyDir(dir, { dryRun });
     }
-    removeEmptyDir(state, { dryRun });
     if (purged && !dryRun) say(`purged ${purged} state files from ${state}`);
   }
   say(code ? "done with warnings" : "done");
@@ -658,22 +666,16 @@ export function doctor() {
     }
   }
 
-  const status = readStatus();
-  const snapshot = readSnapshot();
-  const pins = readPins(stateDir(), "opencode").pins;
-  const ompPins = readPins(stateDir(), "omp").pins;
-  const hermesPins = readPins(stateDir(), "hermes").pins;
-  const newest = Math.max(0, ...Object.values(snapshot.models).map((entry) => entry?.fetchedAt || 0));
-  add(
-    true,
-    "state",
-    `${Object.keys(status.sessions).length} sessions, ` +
-      `${Object.keys(pins).length} OpenCode pins, ${Object.keys(ompPins).length} omp pins, ` +
-      `${Object.keys(hermesPins).length} Hermes pins, ` +
-      `${Object.keys(snapshot.models).length} cached models` +
-      (newest ? ` (newest ${age(Date.now() - newest)} old)` : "") +
-      ` in ${stateDir()}`
-  );
+  for (const backend of ["openrouter", "nanogpt"]) {
+    const dir = backendStateDir(backend);
+    if (backend === "nanogpt" && !existsSync(dir)) continue;
+    const sessions = Object.keys(readStatus(dir).sessions).length;
+    const models = Object.values(readSnapshot(dir).models);
+    const pins = ["opencode", "omp", "hermes"].map((h) => `${Object.keys(readPins(dir, h).pins).length} ${h} pins`);
+    const newest = Math.max(0, ...models.map((entry) => entry?.fetchedAt || 0));
+    add(true, `${backend} state`, `${sessions} sessions, ${pins.join(", ")}, ${models.length} cached models` +
+      (newest ? ` (newest ${age(Date.now() - newest)} old)` : "") + ` in ${dir}`);
+  }
 
   for (const check of checks) {
     console.log(`${check.ok ? "ok  " : "FAIL"} ${check.label}: ${check.detail}`);
@@ -682,9 +684,9 @@ export function doctor() {
 }
 
 export function printStatus({ json = false } = {}) {
-  const sessions = readStatus().sessions;
-  const rows = Object.entries(sessions)
-    .map(([sessionID, row]) => ({ sessionID, ...row }))
+  const rows = ["openrouter", "nanogpt"].flatMap((backend) =>
+    Object.entries(readStatus(backendStateDir(backend)).sessions).map(([sessionID, row]) =>
+      ({ sessionID, ...row, ...(backend === "nanogpt" ? { backend } : {}) })))
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   if (json) {
     console.log(JSON.stringify(rows, null, 2));
@@ -700,6 +702,7 @@ export function printStatus({ json = false } = {}) {
       [
         row.sessionID,
         row.harness || "?",
+        row.backend,
         row.model || "?",
         row.endpoint || row.provider || "?",
         row.pinned ? "pinned" : "",

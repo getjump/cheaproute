@@ -11,6 +11,8 @@
 
 import { loadOmpConfig } from "../config.js";
 import { formatLabel } from "../label.js";
+import { isNanoGPTProvider } from "../nanogpt.js";
+import { backendStateDir } from "../paths.js";
 import { latestStatus, readStatus } from "../state.js";
 
 const STATUS_KEY = "cheaproute";
@@ -39,9 +41,11 @@ function currentProvider(ctx) {
  * The label for one context. A known session only shows its own row; the
  * newest omp row is a fallback for contexts without a session id.
  */
-export function statusText(ctx, config, sessions = readStatus().sessions) {
+export function statusText(ctx, config, sessions) {
   const provider = currentProvider(ctx);
-  if (provider && provider !== "openrouter") return "";
+  const nano = isNanoGPTProvider(provider) && config.nanoGPT;
+  if (provider && provider !== "openrouter" && !nano) return "";
+  sessions ??= readStatus(backendStateDir(nano ? "nanogpt" : "openrouter")).sessions;
   const sessionID = currentSessionID(ctx);
   const row = sessionID
     ? sessions[sessionID]?.provider

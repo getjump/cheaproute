@@ -4,6 +4,6 @@ kind: standalone
 version: 0.3.0
 author: cheaproute contributors
 description: >
-  Pins each conversation to the cheapest cache-aware OpenRouter endpoint.
-  Rewrites provider.order per request through llm_request middleware; fields
-  set in provider_routing win, and any failure sends the request unchanged.
+  Pins conversations to cache-aware endpoints on OpenRouter and opt-in NanoGPT.
+  Rewrites provider routing through llm_request middleware; ineligible requests
+  and routing failures leave the original request unchanged.

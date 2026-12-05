@@ -8,11 +8,11 @@
 import { harnessView, readConfigFile, requestFor, usageFor } from "./config.js";
 import { directPrices, fetchModelsDev } from "./direct.js";
 import { createEngine } from "./engine.js";
+import { isBackendModelId, nanoGPTPolicy } from "./nanogpt.js";
 import {
   PER_MILLION,
   effectivePolicy,
   ineligibleReason,
-  isModelId,
   providerSlug,
   rankEndpoints,
 } from "./router.js";
@@ -42,17 +42,28 @@ function usd(value) {
 export async function rankModel({
   model,
   harness = "opencode",
+  backend = "openrouter",
   tools = true,
   provider = {},
   cached = false,
   fetch: fetchImpl,
   dir,
 } = {}) {
-  if (!isModelId(model)) {
-    return { model, harness, error: "not an OpenRouter model id (vendor/model)", rows: [] };
+  const nano = backend === "nanogpt";
+  if (!nano && backend !== "openrouter") {
+    return { model, harness, error: `unknown backend: ${backend}`, rows: [] };
+  }
+  if (!isBackendModelId(backend, model)) {
+    return { model, harness, error: nano ? "not a routable NanoGPT model id" : "not an OpenRouter model id (vendor/model)", rows: [] };
   }
   const view = harnessView(readConfigFile().raw, harness);
+  const configured = requestFor(view, model);
+  const policy = nano ? nanoGPTPolicy(provider, configured, view.minUptime) : effectivePolicy(provider, configured);
+  if (!policy) {
+    return { model, harness, error: "provider policy is not managed by cheaproute on NanoGPT", rows: [] };
+  }
   const engine = createEngine({
+    backend,
     harness,
     config: { ...view, log: false },
     ...(fetchImpl ? { fetch: fetchImpl } : {}),
@@ -68,21 +79,20 @@ export async function rankModel({
       rows: [],
     };
   }
-  const policy = effectivePolicy(provider, requestFor(view, model));
   const usage = usageFor(view, model);
   const options = {
     usage,
     quantizations: policy.quantizations,
     maxPrice: policy.maxPrice,
     exclude: view.exclude,
-    byok: view.byok,
-    fee: view.openrouterFee,
+    byok: nano ? [] : view.byok,
+    fee: nano ? 0 : view.openrouterFee,
     minUptime: view.minUptime,
     requireImplicitCaching: view.requireImplicitCaching,
     requireTools: tools,
   };
   const rows = rankEndpoints(meta.endpoints, options);
-  const modelsDev = cached ? null : await fetchModelsDev(fetchImpl);
+  const modelsDev = cached || nano ? null : await fetchModelsDev(fetchImpl);
   const direct = modelsDev
     ? directPrices(modelsDev, model, rows.map((row) => row.slug), usage)
     : null;
@@ -97,9 +107,10 @@ export async function rankModel({
   return {
     model,
     harness,
+    ...(nano ? { backend } : {}),
     usage,
-    fee: Math.max(0, view.openrouterFee || 0),
-    byok: view.byok,
+    fee: Math.max(0, options.fee || 0),
+    byok: options.byok,
     direct,
     byokHint: byokHint(rows),
     filters: { quantizations: policy.quantizations, maxPrice: policy.maxPrice },
@@ -117,13 +128,15 @@ export async function rankModel({
 
 export function formatRanking(result) {
   if (result.error) return `${result.model}: ${result.error}`;
+  const nano = result.backend === "nanogpt";
   const lines = [
-    `${result.model} (${result.harness}): ${result.rows.length} eligible of ${result.endpoints} endpoints, ${result.source} catalog from ${new Date(result.fetchedAt).toISOString()}`,
+    `${result.model} (${nano ? "NanoGPT, " : ""}${result.harness}): ${result.rows.length} eligible of ${result.endpoints} endpoints, ${result.source} catalog from ${new Date(result.fetchedAt).toISOString()}`,
     `usage weights: uncached=${result.usage.uncachedInput} cache_read=${result.usage.cacheRead} output=${result.usage.output}`,
     `filters: quantizations=${JSON.stringify(result.filters.quantizations)} max_price=${JSON.stringify(result.filters.maxPrice)}`,
-    `credit fee: ${(result.fee * 100).toFixed(1)}% on endpoints without a BYOK key; byok=${JSON.stringify(result.byok)}`,
+    nano ? "NanoGPT pay-as-you-go rates include provider selection markup." :
+      `credit fee: ${(result.fee * 100).toFixed(1)}% on endpoints without a BYOK key; byok=${JSON.stringify(result.byok)}`,
     "",
-    ["#", "endpoint", "projected", "key", "direct", "prompt/M", "cache/M", "output/M"].join("\t"),
+    ["#", "endpoint", "projected", ...(nano ? [] : ["key", "direct"]), "prompt/M", "cache/M", "output/M"].join("\t"),
   ];
   const bySlug = result.direct?.bySlug || {};
   result.rows.forEach((row, index) => {
@@ -132,8 +145,7 @@ export function formatRanking(result) {
         index + 1,
         row.tag,
         usd(row.score),
-        row.byok ? "byok" : "credits",
-        usd(bySlug[row.slug]?.cost),
+        ...(nano ? [] : [row.byok ? "byok" : "credits", usd(bySlug[row.slug]?.cost)]),
         price(row.prompt),
         price(row.cacheRead),
         price(row.completion),
@@ -143,7 +155,7 @@ export function formatRanking(result) {
   if (!result.rows.length) {
     lines.push("(none: the request would be left unchanged)");
   }
-  if (result.rows.length) {
+  if (result.rows.length && !nano) {
     lines.push("");
     if (!result.direct) {
       lines.push("direct: models.dev prices not loaded");

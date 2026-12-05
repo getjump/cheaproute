@@ -252,6 +252,9 @@ test("uninstall and purge never remove unrelated files", () => {
     quiet(() => install({ opencode: true, omp: true }));
     writeFileSync(join(shared, "status.json"), "{}");
     writeFileSync(join(shared, "router.log"), "x\n");
+    mkdirSync(join(shared, "nanogpt"));
+    writeFileSync(join(shared, "nanogpt", "status.json"), "{}");
+    writeFileSync(join(shared, "nanogpt", "mine.txt"), "keep");
     writeFileSync(join(shared, "runtime", "mine.js"), "keep");
     quiet(() => uninstall({ opencode: true, omp: true, purge: true }));
 
@@ -259,6 +262,8 @@ test("uninstall and purge never remove unrelated files", () => {
     assert.equal(readFileSync(join(shared, "runtime", "mine.js"), "utf8"), "keep");
     assert.equal(existsSync(join(shared, "status.json")), false);
     assert.equal(existsSync(join(shared, "router.log")), false);
+    assert.equal(existsSync(join(shared, "nanogpt", "status.json")), false);
+    assert.equal(readFileSync(join(shared, "nanogpt", "mine.txt"), "utf8"), "keep");
     assert.equal(existsSync(join(shared, "runtime", "engine.js")), false);
   } finally {
     delete process.env.CHEAPROUTE_INSTALL_DIR;

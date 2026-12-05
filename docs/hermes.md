@@ -11,7 +11,7 @@ cheaproute install --hermes   # or plain `install` when ~/.hermes exists
 cheaproute doctor
 ```
 
-The installer copies six files to `$HERMES_HOME/plugins/cheaproute`
+The installer copies the plugin files to `$HERMES_HOME/plugins/cheaproute`
 (default `~/.hermes/plugins/cheaproute`) and runs
 `hermes plugins enable cheaproute`. The plugin declares no capabilities, so
 there is no consent prompt. Hermes asks a running gateway to load the plugin
@@ -27,7 +27,7 @@ Requirements: Python 3.11+ (Hermes' own interpreter), standard library only.
 ## What it does
 
 The plugin registers an `llm_request` middleware. For every main-loop request
-to OpenRouter (provider `openrouter` or a base URL on `openrouter.ai`) it:
+to OpenRouter (or to [NanoGPT after opting in](../README.md#nanogpt)) it:
 
 1. reads `model`, `tools` and `extra_body.provider` from the request Hermes
    built;
@@ -44,7 +44,13 @@ the middleware's own `session_id` is the fallback. A conversation therefore
 keeps its endpoint across compression, which is when the prompt cache matters
 most.
 
-## `provider_routing` and cheaproute
+NanoGPT uses the Hermes session ID. Its middleware manages Chat Completions
+only. Keep `hermes.nanoGPT` off if you rely on routing headers injected by the
+SDK (such as `model.default_headers` or a custom provider's `extra_headers`):
+the Hermes request hook cannot see those defaults. Routing overrides visible
+in the request itself are left untouched.
+
+## OpenRouter `provider_routing` and cheaproute
 
 Hermes' `provider_routing` (including `provider_routing.models.<model>`) builds
 `extra_body.provider` before the middleware runs. The usual request-wins rule
