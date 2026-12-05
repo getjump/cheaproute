@@ -4,9 +4,9 @@
 [![npm](https://img.shields.io/npm/v/cheaproute)](https://www.npmjs.com/package/cheaproute)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Route each OpenRouter request to the cheapest upstream endpoint for **your**
-token mix, and keep each session on that endpoint so its prompt cache stays
-warm.
+Route OpenRouter or opt-in [NanoGPT](#nanogpt) requests to the cheapest
+upstream endpoint for **your** token mix, and keep each session on that
+endpoint so its prompt cache stays warm.
 
 `cheaproute` is a native plugin for [OpenCode](https://opencode.ai), a native
 hook + extension for [omp](https://github.com/can1357/oh-my-pi), and a Python
@@ -140,6 +140,26 @@ defaults):
 See [docs/configuration.md](docs/configuration.md) for every key, and
 [examples/](examples/) for complete files.
 
+## NanoGPT
+
+Preview provider prices without an API key or a generation charge:
+
+```sh
+cheaproute rank moonshotai/kimi-k2.6 --backend nanogpt
+```
+
+To route live requests, set `"nanoGPT": true` in `config.json` (or in just
+one harness section). **Explicit provider selection is pay-as-you-go, even
+on a subscription.** Leave this off to keep NanoGPT's normal billing and
+routing. The projected cost uses NanoGPT's published provider rates, which
+already include its selection markup; OpenRouter's credit fee and BYOK
+settings do not apply. This is a comparison between selectable providers,
+not a promise to beat NanoGPT's automatic route.
+
+Existing explicit provider choices are left alone. For supported models, the
+first provider in the managed order is the intended route, not proof of a cache
+hit. See [NanoGPT provider selection](https://docs.nano-gpt.com/api-reference/miscellaneous/provider-selection).
+
 ## Status bar
 
 OpenCode shows the pinned endpoint in the prompt footer, omp in its status
@@ -160,7 +180,7 @@ cheaproute install [--opencode] [--omp] [--hermes] [--no-status] [--dry-run]
 cheaproute uninstall [--opencode] [--omp] [--hermes] [--purge] [--dry-run]
 cheaproute doctor                      config, runtime version, entry points, state
 cheaproute status [--json]             last routed endpoint per session
-cheaproute rank <model> [--harness opencode|omp|hermes] [--no-tools] [--cached] [--json]
+cheaproute rank <model> [--backend openrouter|nanogpt] [--harness opencode|omp|hermes] [--no-tools] [--cached] [--json]
 cheaproute config <path|show|init>
 ```
 
@@ -181,8 +201,9 @@ other files with it. Hand-edited wrappers are left in place with a warning.
 ## Privacy and safety
 
 - The routing hooks make one kind of network call: a public, unauthenticated
-  GET of `openrouter.ai/api/v1/models/<model>/endpoints`. `cheaproute rank`
-  also downloads the public `models.dev/api.json` for direct prices. No
+  GET of `openrouter.ai/api/v1/models/<model>/endpoints` or, for NanoGPT,
+  `api.nano-gpt.com/api/models/<encoded-model>/providers`. OpenRouter ranks
+  also download the public `models.dev/api.json` for direct prices. No
   prompt, key or session data is sent anywhere by cheaproute.
 - Nothing from your prompts is stored. State files contain session ids, model
   ids, endpoint names and timestamps.

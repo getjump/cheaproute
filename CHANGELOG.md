@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Opt-in NanoGPT provider ranking and session pins in OpenCode, omp and Hermes.
+  Preview pay-as-you-go provider rates with `rank --backend nanogpt` before
+  enabling `"nanoGPT": true`. OpenRouter remains the default.
+
 ## 0.3.0
 
 ### Added

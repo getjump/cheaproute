@@ -45,7 +45,7 @@ input.
 
 ## Scoring
 
-The catalog (`GET /api/v1/models/<model>/endpoints`) reports USD per token:
+The OpenRouter catalog (`GET /api/v1/models/<model>/endpoints`) reports USD per token:
 `pricing.prompt`, `pricing.input_cache_read`, `pricing.completion`.
 
 ```
@@ -57,6 +57,11 @@ score = usage.uncachedInput * prompt
 An endpoint without `input_cache_read` is scored with `prompt` for cache reads.
 Endpoints paid from OpenRouter credits are multiplied by `1 + openrouterFee`;
 providers listed in `byok` are not (see [BYOK](#byok)).
+For NanoGPT the model-specific `/api/models/<encoded-model>/providers`
+catalog reports USD **per thousand** tokens. cheaproute converts eligible
+provider rates to per-token prices before scoring. The selection markup is
+already included, so no OpenRouter credit fee is applied.
+
 Ignored on purpose:
 
 - `discount`: an advertised discount, not the billed base rate.
@@ -93,7 +98,7 @@ provider.sort  = removed (conflicts with order)
 other fields   = kept from the request; config fills only missing ones
 ```
 
-Endpoint tags (`tenstorrent/fp8`) are exact. A bare slug (`tenstorrent`) would
+On OpenRouter, endpoint tags (`tenstorrent/fp8`) are exact. A bare slug (`tenstorrent`) would
 also match the provider's other variants.
 
 If nothing is eligible, the request is left unchanged and `no-eligible` is

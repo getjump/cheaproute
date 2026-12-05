@@ -16,12 +16,17 @@ import {
   effectivePolicy,
   filterRows,
   ineligibleReason,
-  isModelId,
   pinFresh,
   rankEndpoints,
 } from "./router.js";
 import { requestFor, usageFor } from "./config.js";
-import { stateDir } from "./paths.js";
+import { backendStateDir } from "./paths.js";
+import {
+  isBackendModelId,
+  nanoGPTCatalogURL,
+  nanoGPTEndpoints,
+  nanoGPTPolicy,
+} from "./nanogpt.js";
 import {
   logFile,
   logLine,
@@ -80,10 +85,6 @@ function isObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function usable(entry) {
-  return isObject(entry) && Array.isArray(entry.endpoints) && entry.endpoints.length > 0;
-}
-
 function list(value) {
   if (Array.isArray(value)) return value.map(String);
   return typeof value === "string" && value ? [value] : [];
@@ -124,14 +125,19 @@ function unref(timer) {
 
 export function createEngine({
   harness,
+  backend = "openrouter",
   config,
-  dir = stateDir(),
+  dir: root,
   fetch: fetchImpl = globalThis.fetch,
   now = Date.now,
 } = {}) {
+  const dir = backendStateDir(backend, root);
+  const nano = backend === "nanogpt";
+  const usable = (entry) =>
+    isObject(entry) && Array.isArray(entry.endpoints) && (nano || entry.endpoints.length > 0);
   let cfg = config;
   const logName = logFile(harness);
-  const models = {};
+  const models = Object.create(null);
   let pins = {};
   const inflight = new Map();
   const failures = new Map();
@@ -194,17 +200,21 @@ export function createEngine({
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
       try {
-        const response = await fetchImpl(endpointURL(model), {
+        const url = nano ? nanoGPTCatalogURL(model) : endpointURL(model);
+        const response = await fetchImpl(url, {
           headers: { accept: "application/json" },
           signal: controller.signal,
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const json = await response.json();
-        const endpoints = json?.data?.endpoints;
-        if (!Array.isArray(endpoints) || endpoints.length === 0) {
+        const endpoints = nano ? nanoGPTEndpoints(json) : json?.data?.endpoints;
+        if (!Array.isArray(endpoints) || (!nano && endpoints.length === 0)) {
           throw new Error("no endpoints");
         }
-        const entry = { endpoints: endpoints.map(slimEndpoint), fetchedAt: now() };
+        const entry = {
+          endpoints: nano ? endpoints : endpoints.map(slimEndpoint),
+          fetchedAt: now(),
+        };
         models[model] = entry;
         failures.delete(model);
         try {
@@ -245,6 +255,7 @@ export function createEngine({
   }
 
   function refreshAll() {
+    if (nano && (!cfg.enabled || cfg.nanoGPT !== true)) return;
     const known = Object.keys(models).filter(
       (model) => !cfg.models || cfg.models.includes(model)
     );
@@ -326,37 +337,45 @@ export function createEngine({
     model,
     provider,
     hasTools = false,
+    outputBudget = 0,
     sessionID = null,
     parentSessionID = null,
   } = {}) {
-    if (!cfg.enabled) return null;
-    if (!isModelId(model)) return null;
+    if (!cfg.enabled || (nano && cfg.nanoGPT !== true)) return null;
+    if (!isBackendModelId(backend, model)) return null;
     if (cfg.models && !cfg.models.includes(model)) return null;
+    const configured = requestFor(cfg, model);
+    const existing = isObject(provider) ? provider : {};
+    const policy = nano
+      ? nanoGPTPolicy(provider, configured, cfg.minUptime)
+      : effectivePolicy(existing, configured);
+    if (!policy) return null;
     seen.add(model);
 
     const meta = await ensureModel(model, true);
     if (!meta) return null;
 
-    const existing = isObject(provider) ? provider : {};
-    const policy = effectivePolicy(existing, requestFor(cfg, model));
+    const endpoints = nano && outputBudget > 0
+      ? meta.endpoints.filter((endpoint) => !(endpoint.max_output_tokens < outputBudget))
+      : meta.endpoints;
     const key = sessionID && cfg.pinSessions ? `${sessionID}|${model}` : null;
     const rankOptions = (requireTools) => ({
       usage: usageFor(cfg, model),
       quantizations: policy.quantizations,
       maxPrice: policy.maxPrice,
       exclude: cfg.exclude,
-      byok: cfg.byok,
-      fee: cfg.openrouterFee,
+      byok: nano ? undefined : cfg.byok,
+      fee: nano ? undefined : cfg.openrouterFee,
       minUptime: cfg.minUptime,
       requireImplicitCaching: cfg.requireImplicitCaching,
       requireTools,
     });
     const filters = { only: existing.only, ignore: existing.ignore };
     let options = rankOptions(hasTools || Boolean(key));
-    let candidates = filterRows(rankEndpoints(meta.endpoints, options), filters);
+    let candidates = filterRows(rankEndpoints(endpoints, options), filters);
     if (!candidates.length && key && !hasTools) {
       options = rankOptions(false);
-      candidates = filterRows(rankEndpoints(meta.endpoints, options), filters);
+      candidates = filterRows(rankEndpoints(endpoints, options), filters);
     }
     if (!candidates.length) {
       once(`no-eligible|${model}`, `no-eligible ${model}: request left unchanged`);
@@ -390,7 +409,7 @@ export function createEngine({
     if (!rows.length) return null;
 
     if (anchor?.endpoint && anchor.provider === rows[0].slug && anchor.endpoint !== rows[0].tag) {
-      const variant = meta.endpoints.find(
+      const variant = endpoints.find(
         (endpoint) => isObject(endpoint) && String(endpoint.tag) === anchor.endpoint
       );
       const variantRow =
@@ -407,7 +426,8 @@ export function createEngine({
     const selected = rows[0];
     const best = candidates[0];
     const order = rows.map(endpointRef);
-    const next = buildProvider(existing, order);
+    // NanoGPT order is soft; only keeps fallback inside the eligible shortlist.
+    const next = nano ? { order, only: order } : buildProvider(existing, order);
     Object.assign(next, policy.fill);
 
     if (key) {
@@ -475,6 +495,7 @@ export function createEngine({
 
   return {
     harness,
+    backend,
     get config() {
       return cfg;
     },

@@ -4467,6 +4467,98 @@
      "fetchCalls": 1
     }
    ]
+  },
+  {
+   "harness": "hermes",
+   "name": "NanoGPT ranks a cache-heavy mix at provider rates, without an OpenRouter credit fee",
+   "backend": "nanogpt",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "nanoGPT": true,
+    "byok": [
+     "cold"
+    ],
+    "openrouterFee": 0.9
+   },
+   "catalog": {
+    "canonicalId": "vendor/model-a",
+    "supportsProviderSelection": true,
+    "providers": [
+     {
+      "provider": "cold",
+      "available": true,
+      "features": {
+       "toolCalling": true,
+       "promptCaching": true
+      },
+      "pricing": {
+       "inputPer1kTokens": 0.001,
+       "outputPer1kTokens": 0.001
+      }
+     },
+     {
+      "provider": "warm",
+      "available": true,
+      "features": {
+       "toolCalling": true,
+       "promptCaching": true
+      },
+      "pricing": {
+       "inputPer1kTokens": 0.002,
+       "outputPer1kTokens": 0.001,
+       "cacheReadInputPer1kTokens": 0.0006
+      }
+     }
+    ]
+   },
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "provider": "cold",
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "warm",
+        "cold"
+       ],
+       "only": [
+        "warm",
+        "cold"
+       ]
+      },
+      "order": [
+       "warm",
+       "cold"
+      ],
+      "selected": "warm",
+      "best": "warm",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": null,
+     "fetchCalls": 1
+    }
+   ]
   }
  ]
 }

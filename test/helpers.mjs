@@ -43,7 +43,7 @@ export function catalog(overrides = {}) {
 }
 
 /** A fetch stub serving a mutable catalog and counting calls. */
-export function fakeFetch(initial = catalog()) {
+export function fakeFetch(initial = catalog(), backend = "openrouter") {
   const state = { endpoints: initial, calls: 0, fail: false };
   const fetch = async () => {
     state.calls += 1;
@@ -51,7 +51,7 @@ export function fakeFetch(initial = catalog()) {
     return {
       ok: true,
       status: 200,
-      json: async () => ({ data: { endpoints: state.endpoints } }),
+      json: async () => backend === "nanogpt" ? state.endpoints : { data: { endpoints: state.endpoints } },
     };
   };
   return { fetch, state };

@@ -16,7 +16,7 @@ import test from "node:test";
 import { doctor, hermesEnabled, install, uninstall } from "../src/installer.js";
 
 const SOURCE = new URL("../hermes/cheaproute/", import.meta.url);
-const FILES = ["__init__.py", "config.py", "engine.py", "router.py", "state.py", "plugin.yaml"];
+const FILES = ["__init__.py", "config.py", "engine.py", "nanogpt.py", "router.py", "state.py", "plugin.yaml"];
 
 function sandbox() {
   const home = mkdtempSync(join(tmpdir(), "cheaproute-hermes-"));

@@ -22,6 +22,7 @@ export const REQUEST_DEFAULTS = Object.freeze({
 });
 
 const ROUTING_DEFAULTS = Object.freeze({
+  nanoGPT: false,
   refreshMinutes: 30,
   firstRequestTimeoutMs: 8000,
   hysteresis: 0.05,
@@ -45,7 +46,7 @@ const NUMBER_KEYS = [
   "openrouterFee",
 ];
 
-const BOOLEAN_KEYS = ["log", "debug", "requireImplicitCaching", "pinSessions"];
+const BOOLEAN_KEYS = ["log", "debug", "requireImplicitCaching", "pinSessions", "nanoGPT"];
 
 const DEFAULT_LABEL = "via {providerName}";
 

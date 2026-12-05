@@ -23,15 +23,15 @@ import { formatRanking, rankModel } from "../src/rank.js";
 
 const HELP = `cheaproute ${VERSION}
 
-Route OpenRouter requests to the cheapest endpoint for a cache-heavy token mix
-and pin each session to it, in OpenCode, omp and Hermes.
+Route OpenRouter or opt-in NanoGPT requests to the cheapest endpoint for a
+cache-heavy token mix and pin each session to it in OpenCode, omp and Hermes.
 
 USAGE
   cheaproute install [--opencode] [--omp] [--hermes] [--no-status] [--dry-run]
   cheaproute uninstall [--opencode] [--omp] [--hermes] [--purge] [--dry-run]
   cheaproute doctor
   cheaproute status [--json]
-  cheaproute rank <model> [--harness opencode|omp|hermes] [--no-tools] [--cached] [--json]
+  cheaproute rank <model> [--backend openrouter|nanogpt] [--harness opencode|omp|hermes] [--no-tools] [--cached] [--json]
   cheaproute config <path|show|init> [--force]
   cheaproute version
 
@@ -52,9 +52,10 @@ UNINSTALL
 
 RANK
   Shows the ranking a new session would get for <model>, using the
-  configuration of --harness (default: opencode). It fetches the public
-  catalog and models.dev for direct prices; --cached uses the shared snapshot
-  only. --no-tools ranks for a request without tools.
+  configuration of --harness (default: opencode). The default backend is
+  OpenRouter; --backend nanogpt previews NanoGPT pay-as-you-go rates without
+  sending an inference request. --cached reads only that backend's snapshot.
+  --no-tools ranks for a request without tools.
 
 GLOBAL
   --config <file>  use this config file (same as CHEAPROUTE_CONFIG)
@@ -106,6 +107,7 @@ async function main(argv) {
       version: { type: "boolean", short: "v", default: false },
       config: { type: "string" },
       harness: { type: "string", default: "opencode" },
+      backend: { type: "string", default: "openrouter" },
     },
   });
 
@@ -147,7 +149,7 @@ async function main(argv) {
     case "rank": {
       const model = positionals[1];
       if (!model) {
-        console.error("usage: cheaproute rank <model> [--harness opencode|omp|hermes]");
+        console.error("usage: cheaproute rank <model> [--backend openrouter|nanogpt] [--harness opencode|omp|hermes]");
         return 1;
       }
       if (!TARGETS.includes(values.harness)) {
@@ -157,6 +159,7 @@ async function main(argv) {
       const result = await rankModel({
         model,
         harness: values.harness,
+        backend: values.backend,
         tools: !values["no-tools"],
         cached: values.cached,
       });

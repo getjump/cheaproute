@@ -1,7 +1,7 @@
 {
   "name": "cheaproute",
   "version": "0.3.0",
-  "description": "Route OpenRouter requests to the cheapest endpoint for your cache-heavy token mix and pin each session to it. Plugins for OpenCode, omp and Hermes Agent.",
+  "description": "Rank OpenRouter or opt-in NanoGPT providers for your cache-heavy token mix and pin each session. Plugins for OpenCode, omp and Hermes Agent.",
   "type": "module",
   "license": "MIT",
   "author": "getjump",
@@ -57,6 +57,7 @@
     "oh-my-pi",
     "hermes-agent",
     "openrouter",
+    "nanogpt",
     "prompt-cache",
     "llm",
     "coding-agent"

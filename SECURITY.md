@@ -20,8 +20,8 @@ normal bugs; please use the issue tracker for those.
 
 | Access | Where |
 |---|---|
-| network | `GET https://openrouter.ai/api/v1/models/<model>/endpoints`, unauthenticated; `cheaproute rank` also fetches `https://models.dev/api.json` (never the routing hooks) |
-| request | `provider` field of OpenRouter chat requests only (OpenCode: the JSON body is re-serialized and stale length/encoding headers dropped, see `docs/how-it-works.md`) |
+| network | public, unauthenticated model catalogs on `openrouter.ai` and (when selected) `api.nano-gpt.com`; `rank` on OpenRouter also fetches `https://models.dev/api.json` (never the routing hooks) |
+| request | `provider` field of OpenRouter and opt-in NanoGPT generation requests (OpenCode: the JSON body is re-serialized and stale length/encoding headers dropped, see `docs/how-it-works.md`) |
 | writes | `~/.local/state/cheaproute`, `~/.local/share/cheaproute/runtime`, `~/.config/cheaproute/config.json`, one entry in `opencode.jsonc` or `opencode.json` (plus its last 3 `.bak.cheaproute-*` backups), two wrappers in `~/.omp/agent`, the plugin files in `$HERMES_HOME/plugins/cheaproute` |
 | runs | `hermes plugins enable` / `disable cheaproute`, on `install` / `uninstall --hermes` only |
 

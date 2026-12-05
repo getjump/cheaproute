@@ -47,7 +47,7 @@ NUMBER_KEYS = [
     "openrouterFee",
 ]
 
-BOOLEAN_KEYS = ["log", "debug", "requireImplicitCaching", "pinSessions"]
+BOOLEAN_KEYS = ["log", "debug", "requireImplicitCaching", "pinSessions", "nanoGPT"]
 
 USAGE_KEYS = ["uncachedInput", "cacheRead", "output"]
 
@@ -55,6 +55,7 @@ DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "log": True,
     "debug": False,
+    "nanoGPT": False,
     **ROUTING_DEFAULTS,
     "models": None,
     "exclude": [],
