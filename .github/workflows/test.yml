@@ -1,0 +1,40 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [22, 24]
+        include:
+          - node: 22
+            python: "3.11"
+          - node: 24
+            python: "3.14"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:py
+      - run: npm run parity
+      - run: npm run pack:check
+      - name: CLI smoke test
+        run: |
+          node bin/cheaproute.js version
+          node bin/cheaproute.js --help > /dev/null
+          HOME="$RUNNER_TEMP/home" node bin/cheaproute.js install --dry-run

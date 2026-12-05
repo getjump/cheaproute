@@ -1,0 +1,4472 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "harness": "hermes",
+   "name": "cache-heavy pick fills the configured policy",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "request": {
+     "quantizations": [
+      "fp8",
+      "bf16"
+     ],
+     "maxPrice": {
+      "prompt": 0.1,
+      "completion": 0.5
+     },
+     "dataCollection": "deny",
+     "allowFallbacks": true
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16"
+       ],
+       "quantizations": [
+        "fp8",
+        "bf16"
+       ],
+       "max_price": {
+        "prompt": 0.1,
+        "completion": 0.5
+       },
+       "data_collection": "deny",
+       "allow_fallbacks": true
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "fields in the request win over the config",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "request": {
+     "quantizations": [
+      "fp8"
+     ],
+     "maxPrice": {
+      "prompt": 0.06
+     },
+     "dataCollection": "deny"
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1",
+      "provider": {
+       "quantizations": [
+        "bf16",
+        "fp8"
+       ],
+       "max_price": {
+        "prompt": 1
+       },
+       "ignore": [
+        "cheap"
+       ],
+       "only": [
+        "cheap",
+        "wide",
+        "fast/fp8"
+       ],
+       "sort": "price",
+       "order": [
+        "old/fp8"
+       ],
+       "data_collection": "allow"
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "quantizations": [
+        "bf16",
+        "fp8"
+       ],
+       "max_price": {
+        "prompt": 1
+       },
+       "ignore": [
+        "cheap"
+       ],
+       "only": [
+        "cheap",
+        "wide",
+        "fast/fp8"
+       ],
+       "order": [
+        "fast/fp8",
+        "wide/bf16"
+       ],
+       "data_collection": "allow"
+      },
+      "order": [
+       "fast/fp8",
+       "wide/bf16"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a session pin is kept when another endpoint gets cheaper",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7.5e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1.5e-9"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1e-10"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "advanceMinutes": 31
+    },
+    {
+     "refresh": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s2"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "cheap/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "cheap/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a pin expires after pinIdleMinutes",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "pinIdleMinutes": 10
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7.5e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1.5e-9"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1e-10"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "refresh": true
+    },
+    {
+     "advanceMinutes": 9
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    },
+    {
+     "advanceMinutes": 11
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "cheap/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "cheap/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a pinned provider that goes down forces a switch",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": -1,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7.5e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1.5e-9"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "5.4e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2.4e-9"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "refresh": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a pin keeps its variant until it is gone",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "X",
+     "tag": "x/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.0000000000000004e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1e-9"
+     }
+    },
+    {
+     "provider_name": "X",
+     "tag": "x/fp4",
+     "quantization": "fp4",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "9e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1e-9"
+     }
+    },
+    {
+     "provider_name": "Y",
+     "tag": "y/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "2.0000000000000002e-7",
+      "completion": "3e-7",
+      "input_cache_read": "1e-8"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "X",
+       "tag": "x/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "5.0000000000000004e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1e-9"
+       }
+      },
+      {
+       "provider_name": "X",
+       "tag": "x/fp4",
+       "quantization": "fp4",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1e-9"
+       }
+      },
+      {
+       "provider_name": "Y",
+       "tag": "y/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "2.0000000000000002e-7",
+        "completion": "3e-7",
+        "input_cache_read": "1e-8"
+       }
+      }
+     ]
+    },
+    {
+     "refresh": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "new"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "X",
+       "tag": "x/fp4",
+       "quantization": "fp4",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1e-9"
+       }
+      },
+      {
+       "provider_name": "Y",
+       "tag": "y/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "2.0000000000000002e-7",
+        "completion": "3e-7",
+        "input_cache_read": "1e-8"
+       }
+      }
+     ]
+    },
+    {
+     "refresh": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "x/fp8",
+        "y/fp8"
+       ]
+      },
+      "order": [
+       "x/fp8",
+       "y/fp8"
+      ],
+      "selected": "x/fp8",
+      "best": "x",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "x/fp8",
+        "y/fp8"
+       ]
+      },
+      "order": [
+       "x/fp8",
+       "y/fp8"
+      ],
+      "selected": "x/fp8",
+      "best": "x",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "x/fp4",
+        "y/fp8"
+       ]
+      },
+      "order": [
+       "x/fp4",
+       "y/fp8"
+      ],
+      "selected": "x/fp4",
+      "best": "x",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "x/fp4",
+        "y/fp8"
+       ]
+      },
+      "order": [
+       "x/fp4",
+       "y/fp8"
+      ],
+      "selected": "x/fp4",
+      "best": "x",
+      "pinned": true
+     },
+     "fetchCalls": 3
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a tool-less first request pins an endpoint with tools",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": false,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": false
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a session falls back to tool-less endpoints when none has tools",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": false,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": null,
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "sessionless requests keep their endpoint inside the hysteresis",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7.5e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1.5e-9"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "5.0000000000000004e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "refresh": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7.5e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1.5e-9"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1e-10"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "refresh": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": false
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "fast",
+      "pinned": false
+     },
+     "fetchCalls": 2
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "cheap/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "cheap/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": false
+     },
+     "fetchCalls": 3
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "config pins win over a session pin",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "pins": {
+     "vendor/model-a": [
+      "pricey"
+     ]
+    },
+    "maxCandidates": 2
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "pricey/fp8",
+        "cheap/fp8"
+       ]
+      },
+      "order": [
+       "pricey/fp8",
+       "cheap/fp8"
+      ],
+      "selected": "pricey/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "pricey/fp8",
+        "cheap/fp8"
+       ]
+      },
+      "order": [
+       "pricey/fp8",
+       "cheap/fp8"
+      ],
+      "selected": "pricey/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "models outside the allowlist and unrouteable requests are untouched",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "models": [
+     "other/model"
+    ]
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "no-slash",
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": null,
+     "fetchCalls": 0
+    },
+    {
+     "result": null,
+     "fetchCalls": 0
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "no eligible endpoint leaves the request untouched",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "request": {
+     "maxPrice": {
+      "prompt": 0.001
+     }
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": null,
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "the hermes section overrides usage and request per model",
+   "config": {
+    "usage": {
+     "uncachedInput": 90000000,
+     "cacheRead": 10000000,
+     "output": 1000000
+    },
+    "hermes": {
+     "usageByModel": {
+      "vendor/model-a": {
+       "uncachedInput": 3000000,
+       "cacheRead": 97000000,
+       "output": 1000000
+      }
+     },
+     "requestByModel": {
+      "vendor/model-a": {
+       "quantizations": [
+        "bf16"
+       ],
+       "allow_fallbacks": false
+      }
+     }
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "wide/bf16"
+       ],
+       "quantizations": [
+        "bf16"
+       ],
+       "allow_fallbacks": false
+      },
+      "order": [
+       "wide/bf16"
+      ],
+      "selected": "wide/bf16",
+      "best": "wide",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a disabled hermes section is untouched",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "hermes": {
+     "enabled": false
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": null,
+     "fetchCalls": 0
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a child session starts on its parent's endpoint",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "main"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7.5e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1.5e-9"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1e-10"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "refresh": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "main:side:1",
+      "parentSessionID": "main"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "other:side:1",
+      "parentSessionID": "other"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "cheap/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "cheap/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "eligibility, dedupe and tie-break edge cases",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "exclude": [
+     "f/fp4",
+     "g"
+    ],
+    "minUptime": 95,
+    "maxCandidates": 12
+   },
+   "catalog": [
+    {
+     "provider_name": "A",
+     "tag": "a/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "6e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    },
+    {
+     "provider_name": "A",
+     "tag": "a/fp8/flex",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     },
+     "service_tier": "flex"
+    },
+    {
+     "provider_name": "B",
+     "tag": "b/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.0000000000000004e-8",
+      "completion": "3e-7"
+     }
+    },
+    {
+     "provider_name": "C",
+     "tag": "c/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": false,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "D",
+     "tag": "d/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "2e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     },
+     "uptime_last_5m": 80
+    },
+    {
+     "provider_name": "E",
+     "tag": "e/fp8",
+     "quantization": "fp8",
+     "status": -1,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "3e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "F",
+     "tag": "f/fp4",
+     "quantization": "fp4",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "4e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "G",
+     "tag": "g/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "I",
+     "tag": "i/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    },
+    {
+     "provider_name": "H",
+     "tag": "h/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    },
+    {
+     "provider_name": "J",
+     "tag": "j/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "",
+      "completion": "0.0000003"
+     }
+    },
+    {
+     "provider_name": "K",
+     "tag": "k/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     },
+     "supports_tool_choice": {
+      "auto": true
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "a/fp8",
+        "h/fp8",
+        "i/fp8",
+        "k/fp8",
+        "b/fp8"
+       ]
+      },
+      "order": [
+       "a/fp8",
+       "h/fp8",
+       "i/fp8",
+       "k/fp8",
+       "b/fp8"
+      ],
+      "selected": "a/fp8",
+      "best": "a",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "a/fp8",
+        "h/fp8",
+        "i/fp8",
+        "k/fp8",
+        "b/fp8"
+       ]
+      },
+      "order": [
+       "a/fp8",
+       "h/fp8",
+       "i/fp8",
+       "k/fp8",
+       "b/fp8"
+      ],
+      "selected": "a/fp8",
+      "best": "a",
+      "pinned": false
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "requireImplicitCaching false admits endpoints without it",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "requireImplicitCaching": false,
+    "maxCandidates": 3
+   },
+   "catalog": [
+    {
+     "provider_name": "A",
+     "tag": "a/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "6e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    },
+    {
+     "provider_name": "A",
+     "tag": "a/fp8/flex",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     },
+     "service_tier": "flex"
+    },
+    {
+     "provider_name": "B",
+     "tag": "b/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.0000000000000004e-8",
+      "completion": "3e-7"
+     }
+    },
+    {
+     "provider_name": "C",
+     "tag": "c/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": false,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "D",
+     "tag": "d/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "2e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     },
+     "uptime_last_5m": 80
+    },
+    {
+     "provider_name": "E",
+     "tag": "e/fp8",
+     "quantization": "fp8",
+     "status": -1,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "3e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "F",
+     "tag": "f/fp4",
+     "quantization": "fp4",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "4e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "G",
+     "tag": "g/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5e-9",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "I",
+     "tag": "i/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    },
+    {
+     "provider_name": "H",
+     "tag": "h/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    },
+    {
+     "provider_name": "J",
+     "tag": "j/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "",
+      "completion": "0.0000003"
+     }
+    },
+    {
+     "provider_name": "K",
+     "tag": "k/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     },
+     "supports_tool_choice": {
+      "auto": true
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "c/fp8",
+        "d/fp8",
+        "f/fp4"
+       ]
+      },
+      "order": [
+       "c/fp8",
+       "d/fp8",
+       "f/fp4"
+      ],
+      "selected": "c/fp8",
+      "best": "c",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a failed fetch backs off before it is retried",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "fail": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "fail": false
+    },
+    {
+     "advanceMinutes": 1
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "advanceMinutes": 2
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": null,
+     "fetchCalls": 1
+    },
+    {
+     "result": null,
+     "fetchCalls": 1
+    },
+    {
+     "result": null,
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a stale catalog is used while it refreshes, a hard-stale one is awaited",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "5e-7",
+        "completion": "3e-7",
+        "input_cache_read": "5.0000000000000004e-8"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "5.4e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2.4e-9"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "advanceMinutes": 31
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s2"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s3"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7.5e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1.5e-9"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "5.4e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2.4e-9"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "advanceMinutes": 10080
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s4"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "5e-7",
+        "completion": "3e-7",
+        "input_cache_read": "5.0000000000000004e-8"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "5.4e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2.4e-9"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "advanceMinutes": 61
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s5"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8",
+        "cheap/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8",
+       "cheap/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 2
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 3
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8",
+        "cheap/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8",
+       "cheap/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 4
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "unknown quantization, a price at the cap and negative prices",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "request": {
+     "quantizations": [
+      "fp8",
+      "unknown"
+     ],
+     "maxPrice": {
+      "prompt": 0.57
+     }
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "U",
+     "tag": "u",
+     "quantization": null,
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "2.0000000000000002e-7",
+      "completion": "3e-7",
+      "input_cache_read": "4e-9"
+     }
+    },
+    {
+     "provider_name": "CAP",
+     "tag": "cap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.699999999999999e-7",
+      "completion": "3e-7",
+      "input_cache_read": "1e-9"
+     }
+    },
+    {
+     "provider_name": "OVER",
+     "tag": "over/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.8e-7",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    },
+    {
+     "provider_name": "NEG",
+     "tag": "neg/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "-1",
+      "completion": "-1"
+     }
+    },
+    {
+     "provider_name": "LOW",
+     "tag": "low/fp4",
+     "quantization": "fp4",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1e-10"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "u",
+        "cap/fp8"
+       ],
+       "quantizations": [
+        "fp8",
+        "unknown"
+       ],
+       "max_price": {
+        "prompt": 0.57
+       }
+      },
+      "order": [
+       "u",
+       "cap/fp8"
+      ],
+      "selected": "u",
+      "best": "u",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "refreshMinutes 0 turns off the timer, not the catalog cache",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "refreshMinutes": 0
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s1"
+     }
+    },
+    {
+     "advanceMinutes": 3
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s2"
+     }
+    },
+    {
+     "advanceMinutes": 3
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s3"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "malformed model ids are left untouched",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/.."
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model\nforged"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model/endpoints"
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/ model"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": null,
+     "fetchCalls": 0
+    },
+    {
+     "result": null,
+     "fetchCalls": 0
+    },
+    {
+     "result": null,
+     "fetchCalls": 0
+    },
+    {
+     "result": null,
+     "fetchCalls": 0
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "pinSessions false ranks without pins",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "pinSessions": false,
+    "hysteresis": 0
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    },
+    {
+     "catalog": [
+      {
+       "provider_name": "CHEAP",
+       "tag": "cheap/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7.5e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1.5e-9"
+       }
+      },
+      {
+       "provider_name": "FAST",
+       "tag": "fast/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1e-8",
+        "completion": "3e-7",
+        "input_cache_read": "1e-10"
+       }
+      },
+      {
+       "provider_name": "PRICEY",
+       "tag": "pricey/fp8",
+       "quantization": "fp8",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "1.1500000000000001e-7",
+        "completion": "3e-7",
+        "input_cache_read": "2.5e-9"
+       }
+      },
+      {
+       "provider_name": "WIDE",
+       "tag": "wide/bf16",
+       "quantization": "bf16",
+       "status": 0,
+       "supports_implicit_caching": true,
+       "supported_parameters": [
+        "tools"
+       ],
+       "pricing": {
+        "prompt": "7e-8",
+        "completion": "3e-7",
+        "input_cache_read": "2e-9"
+       }
+      }
+     ]
+    },
+    {
+     "refresh": true
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": false
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "cheap/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "cheap/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": false
+     },
+     "fetchCalls": 2
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a byok provider within the credit fee beats a cheaper shared one",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "byok": [
+     "fast"
+    ],
+    "hysteresis": 0
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true
+     }
+    },
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true,
+      "sessionID": "s"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "cheap/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "cheap/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": false
+     },
+     "fetchCalls": 1
+    },
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "fast/fp8",
+        "cheap/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "fast/fp8",
+       "cheap/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "fast/fp8",
+      "best": "fast",
+      "pinned": true
+     },
+     "fetchCalls": 1
+    }
+   ]
+  },
+  {
+   "harness": "hermes",
+   "name": "a harness openrouterFee of 0 leaves byok without effect",
+   "config": {
+    "usage": {
+     "uncachedInput": 3000000,
+     "cacheRead": 97000000,
+     "output": 1000000
+    },
+    "byok": [
+     "fast"
+    ],
+    "hysteresis": 0,
+    "hermes": {
+     "openrouterFee": 0
+    }
+   },
+   "catalog": [
+    {
+     "provider_name": "CHEAP",
+     "tag": "cheap/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7.5e-8",
+      "completion": "3e-7",
+      "input_cache_read": "1.5e-9"
+     }
+    },
+    {
+     "provider_name": "FAST",
+     "tag": "fast/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "5.4e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2.4e-9"
+     }
+    },
+    {
+     "provider_name": "PRICEY",
+     "tag": "pricey/fp8",
+     "quantization": "fp8",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "1.1500000000000001e-7",
+      "completion": "3e-7",
+      "input_cache_read": "2.5e-9"
+     }
+    },
+    {
+     "provider_name": "WIDE",
+     "tag": "wide/bf16",
+     "quantization": "bf16",
+     "status": 0,
+     "supports_implicit_caching": true,
+     "supported_parameters": [
+      "tools"
+     ],
+     "pricing": {
+      "prompt": "7e-8",
+      "completion": "3e-7",
+      "input_cache_read": "2e-9"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "route": {
+      "model": "vendor/model-a",
+      "hasTools": true
+     }
+    }
+   ],
+   "expect": [
+    {
+     "result": {
+      "provider": {
+       "order": [
+        "cheap/fp8",
+        "fast/fp8",
+        "wide/bf16",
+        "pricey/fp8"
+       ]
+      },
+      "order": [
+       "cheap/fp8",
+       "fast/fp8",
+       "wide/bf16",
+       "pricey/fp8"
+      ],
+      "selected": "cheap/fp8",
+      "best": "cheap",
+      "pinned": false
+     },
+     "fetchCalls": 1
+    }
+   ]
+  }
+ ]
+}

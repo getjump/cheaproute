@@ -1,0 +1,23 @@
+{
+  // Registered by `cheaproute install`; the path points at the runtime copy.
+  "plugins": ["file:///home/you/.local/share/cheaproute/runtime/opencode"],
+
+  // Optional static fallback, used as-is if the plugin is disabled or fails.
+  // cheaproute replaces `order` per request and keeps every other field here:
+  // values set in the request win over cheaproute's config.
+  "provider": {
+    "openrouter": {
+      "models": {
+        "deepseek/deepseek-v4.1-flash-1017": {
+          "options": {
+            "provider": {
+              "order": ["tenstorrent/fp8", "pareto-inference/fp8", "streamlake/fp8"],
+              "quantizations": ["fp8"],
+              "data_collection": "deny"
+            }
+          }
+        }
+      }
+    }
+  }
+}

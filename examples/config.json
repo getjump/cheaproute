@@ -1,0 +1,42 @@
+{
+  "enabled": true,
+  "models": null,
+  "usage": {
+    "uncachedInput": 15000000,
+    "cacheRead": 85000000,
+    "output": 1000000
+  },
+  "usageByModel": {},
+  "request": {
+    "quantizations": [],
+    "maxPrice": null,
+    "dataCollection": null,
+    "allowFallbacks": null
+  },
+  "requestByModel": {},
+  "exclude": [],
+  "pins": {},
+  "byok": [],
+  "pinSessions": true,
+  "pinIdleMinutes": 60,
+  "refreshMinutes": 30,
+  "hysteresis": 0.05,
+  "maxCandidates": 8,
+  "requireImplicitCaching": true,
+  "minUptime": 0,
+  "openrouterFee": 0.055,
+  "providerNames": {},
+  "opencode": {
+    "enabled": true,
+    "statusBar": true,
+    "label": "via {providerName}"
+  },
+  "omp": {
+    "enabled": true,
+    "status": true,
+    "label": "via {providerName}"
+  },
+  "hermes": {
+    "enabled": true
+  }
+}

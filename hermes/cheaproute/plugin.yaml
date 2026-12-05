@@ -1,0 +1,9 @@
+name: cheaproute
+label: cheaproute
+kind: standalone
+version: 0.3.0
+author: cheaproute contributors
+description: >
+  Pins each conversation to the cheapest cache-aware OpenRouter endpoint.
+  Rewrites provider.order per request through llm_request middleware; fields
+  set in provider_routing win, and any failure sends the request unchanged.

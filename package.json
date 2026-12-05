@@ -1,0 +1,76 @@
+{
+  "name": "cheaproute",
+  "version": "0.3.0",
+  "description": "Route OpenRouter requests to the cheapest endpoint for your cache-heavy token mix and pin each session to it. Plugins for OpenCode, omp and Hermes Agent.",
+  "type": "module",
+  "license": "MIT",
+  "author": "getjump",
+  "homepage": "https://github.com/getjump/cheaproute#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getjump/cheaproute.git"
+  },
+  "bugs": {
+    "url": "https://github.com/getjump/cheaproute/issues"
+  },
+  "bin": {
+    "cheaproute": "bin/cheaproute.js"
+  },
+  "exports": {
+    ".": "./src/opencode/server.js",
+    "./tui": "./src/opencode/tui.js",
+    "./omp/hook": "./src/omp/hook.js",
+    "./omp/status": "./src/omp/status.js",
+    "./engine": "./src/engine.js",
+    "./router": "./src/router.js",
+    "./config": "./src/config.js",
+    "./label": "./src/label.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    "hermes/cheaproute/*.py",
+    "hermes/cheaproute/plugin.yaml",
+    "docs",
+    "examples",
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:py": "python3 -m unittest discover -s hermes/tests -t hermes/tests",
+    "parity": "node scripts/parity.mjs",
+    "check": "node scripts/check.mjs",
+    "pack:check": "node scripts/check.mjs --pack"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "omp",
+    "oh-my-pi",
+    "hermes-agent",
+    "openrouter",
+    "prompt-cache",
+    "llm",
+    "coding-agent"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.0.28",
+    "@opentui/solid": ">=0.8.0"
+  },
+  "peerDependenciesMeta": {
+    "@opencode/plugin": {
+      "optional": true
+    },
+    "@opentui/solid": {
+      "optional": true
+    }
+  }
+}

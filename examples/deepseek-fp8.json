@@ -1,0 +1,28 @@
+{
+  "usage": {
+    "uncachedInput": 4000000,
+    "cacheRead": 96000000,
+    "output": 1000000
+  },
+  "request": {
+    "quantizations": ["fp8"],
+    "maxPrice": { "prompt": 0.15, "completion": 0.5 },
+    "dataCollection": "deny"
+  },
+  "requestByModel": {
+    "deepseek/deepseek-v4.1-flash-1017": {
+      "quantizations": ["fp8", "bf16"]
+    }
+  },
+  "exclude": ["deepinfra/fp8/flex"],
+  "providerNames": { "pareto-inference": "Pareto" },
+  "opencode": {
+    "usage": {
+      "uncachedInput": 15000000,
+      "cacheRead": 85000000
+    }
+  },
+  "omp": {
+    "models": ["deepseek/deepseek-v4.1-flash-1017"]
+  }
+}

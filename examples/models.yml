@@ -1,0 +1,15 @@
+# omp ~/.omp/agent/models.yml
+#
+# Optional static fallback, used as-is if the hook is disabled or fails.
+# cheaproute replaces `order` per request and keeps the other routing fields.
+providers:
+  openrouter:
+    modelOverrides:
+      "deepseek/deepseek-v4.1-flash-1017":
+        compat:
+          supportsStrictMode: false
+          openRouterRouting:
+            order:
+              - pareto-inference/fp8
+              - tenstorrent/fp8
+              - streamlake/fp8
