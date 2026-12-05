@@ -1,6 +1,7 @@
 # cheaproute
 
 [![test](https://github.com/getjump/cheaproute/actions/workflows/test.yml/badge.svg)](https://github.com/getjump/cheaproute/actions/workflows/test.yml)
+[![npm](https://img.shields.io/npm/v/cheaproute)](https://www.npmjs.com/package/cheaproute)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Route each OpenRouter request to the cheapest upstream endpoint for **your**
@@ -52,13 +53,13 @@ Requirements: Node.js 22+, and OpenCode 2.4+, omp 19.4+ and/or Hermes Agent
 (Python 3.11+).
 
 ```sh
-npm install -g github:getjump/cheaproute
+npm install -g cheaproute
 cheaproute install        # every harness found; --opencode, --omp or --hermes for one
 cheaproute doctor         # verify the installation
 ```
 
 `install` copies the runtime out of the installed package, so
-`npx github:getjump/cheaproute install` works too. From a checkout, run
+`npx cheaproute install` works too. From a checkout, run
 `node bin/cheaproute.js` instead of `cheaproute`.
 
 Restart OpenCode, omp and open Hermes chats once. Then see what a new session

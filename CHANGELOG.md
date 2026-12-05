@@ -28,9 +28,8 @@
 
 - Projected costs in `rank`, logs and the stored pin scores include the credit
   fee. Without `byok` the order is the same as before.
-- Installable as a global package: `npm install -g github:getjump/cheaproute`,
-  then `cheaproute install`. The runtime is copied out of the package as
-  before.
+- Installable from npm: `npm install -g cheaproute`, then `cheaproute
+  install`. The runtime is copied out of the package as before.
 - `doctor` skips OpenCode and omp checks when neither the harness directory nor
   the runtime exists, instead of failing them.
 - `install` no longer writes `config.json`: defaults apply until you run
