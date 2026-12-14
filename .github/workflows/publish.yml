@@ -1,0 +1,39 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Tag matches package version
+        run: |
+          version="$(jq -r .version package.json)"
+          test "v$version" = "$GITHUB_REF_NAME"
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:py
+      - run: npm run parity
+      - run: npm run pack:check
+      - run: npm publish --provenance
