@@ -23,7 +23,6 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
-          package-manager-cache: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
