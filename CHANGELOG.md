@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+### Changed
+
+- Maintenance release: no runtime changes since 0.3.0. npm publishing now runs
+  in GitHub Actions from a `v*` tag via trusted publishing, with a provenance
+  attestation on each release.
+
 ## 0.3.0
 
 ### Added

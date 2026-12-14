@@ -1,7 +1,7 @@
 name: cheaproute
 label: cheaproute
 kind: standalone
-version: 0.3.0
+version: 0.3.1
 author: cheaproute contributors
 description: >
   Pins each conversation to the cheapest cache-aware OpenRouter endpoint.

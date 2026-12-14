@@ -1,6 +1,6 @@
 {
   "name": "cheaproute",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Route OpenRouter requests to the cheapest endpoint for your cache-heavy token mix and pin each session to it. Plugins for OpenCode, omp and Hermes Agent.",
   "type": "module",
   "license": "MIT",
